@@ -56,6 +56,20 @@ function draw(ctx,f,now,status,speed=1){
  let y=end?424:364;
  if(k==='victimFall'||k==='KO'){/* Keep the fallen frame on the ground using the common baseline. */}
  ctx.drawImage(im,i*sw,0,sw,sh,-center*scale,(-y+(offsets[k]?.[i]||0))*scale,w*2*scale,h*2*scale);
+ // Etoiles pixel-art, indépendantes de la planche Dizzy.
+ if(k==='Dizzy'){
+  const t=(now-previous.t)/1000*5.8;
+  const star=['0001000','0001000','0011100','1111111','0111110','0010100','0100010'];
+  const orbit=[0,2*Math.PI/3,4*Math.PI/3].map(phase=>({x:Math.cos(t+phase)*44,y:-354+Math.sin(t+phase)*12,z:Math.sin(t+phase)})).sort((a,b)=>a.z-b.z);
+  ctx.save();ctx.imageSmoothingEnabled=false;
+  for(const p of orbit){
+   const unit=p.z<0?2:3,x=Math.round(p.x-3.5*unit),y=Math.round(p.y-3.5*unit);
+   ctx.fillStyle='#9b551b';
+   for(let row=0;row<star.length;row++)for(let col=0;col<7;col++)if(star[row][col]==='1')ctx.fillRect(x+col*unit-1,y+row*unit-1,unit+2,unit+2);
+   for(let row=0;row<star.length;row++)for(let col=0;col<7;col++)if(star[row][col]==='1'){ctx.fillStyle=row<3?'#fffbd0':'#ffce42';ctx.fillRect(x+col*unit,y+row*unit,unit,unit);}
+  }
+  ctx.restore();
+ }
  return true;
 }
 function attackBox(f,now,speed=1){
