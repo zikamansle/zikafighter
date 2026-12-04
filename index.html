@@ -2,7 +2,7 @@
 /* Chaque publication porte son numéro de version. Les réglages restent conservés,
    seuls les anciens fichiers/cache du jeu sont nettoyés. */
 (function(){
-  const BUILD='zf-20261204-bitmap-hud-v7';
+  const BUILD='zf-20261204-snes-announcements-v8';
   window.ZikaFighterBuild=BUILD;
   try {
     const key='zikafighter-current-build';
@@ -46,6 +46,11 @@ html:not(.zf-intro-booted) body>footer{visibility:hidden!important}
 #fight .scene{container-type:inline-size}
 #fight #zf-hud-bitmap{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated;pointer-events:none;z-index:1}
 #fight .round,#fight .zf-round-bonus,#fight .end{z-index:2}
+/* Annonces rendues sur le canvas; garder le DOM pour la logique et l'accessibilité. */
+#fight .round,#fight .zf-round-bonus,#fight #verdict{opacity:0}
+#fight .end:not([hidden]){background:transparent;align-content:end;padding-bottom:5%;gap:.9cqw}
+#fight .end #verdict{position:absolute;pointer-events:none}
+#fight .end button{font-size:clamp(10px,1.8cqw,17px)}
 #fight .hud{visibility:hidden;inset:0;pointer-events:none;color:#ffb84c;font-family:var(--zika-font-game)!important;font-weight:400;font-synthesis:none}
 #fight .zf-scoreline{position:absolute;inset:1.03% 0 auto;height:5.5%;margin:0;display:block;font:400 3.4cqw/1 var(--zika-font-game);color:#ffb84c;text-shadow:.26cqw .26cqw #a34120,.52cqw .52cqw #160d23}
 #fight .zf-scoreline>span{display:contents;white-space:nowrap}
@@ -734,6 +739,54 @@ function bar(x,hp,reverse){
  if(fill>0){const fx=reverse?x+w-1-fill:x+1;ctx.fillStyle='#ffdd00';ctx.fillRect(fx,y+1,fill,h-2);}
 }
 function marks(x,n){for(let i=0;i<n;i++){let y=15+i*10;ctx.fillStyle='#ffdf56';ctx.fillRect(x,y,8,8);ctx.fillStyle='#b92821';ctx.fillRect(x+1,y+1,6,6);shape(['10001','10001','01010','01010','00100'],x+1,y+1,['#ffdb42'],1,1,'#b92821');}}
+// Annonces de combat : bitmap doré avec ombre bleue, sans contour épais.
+// La référence YOU LOSE mesure environ 64 pixels de large pour 10 de haut.
+const announcementGlyphs={
+ Y:['1100011','1100011','1100011','0110110','0011100','0011000','0011000','0011000','0011000','0111100'],
+ O:['0011100','0110110','1100011','1100011','1100011','1100011','1100011','1100011','0110110','0011100'],
+ U:['1110111','1100011','1100011','1100011','1100011','1100011','1100011','1100011','0110110','0011100'],
+ L:['1111000','0110000','0110000','0110000','0110000','0110000','0110000','0110000','0110011','1111111'],
+ S:['0111111','1100011','1100000','1100000','0111100','0000110','0000011','0000011','1100011','1111110'],
+ E:['1111111','0110011','0110000','0110000','0111100','0111100','0110000','0110000','0110011','1111111'],
+ '!':['0011000','0011000','0011000','0011000','0011000','0011000','0011000','0000000','0011000','0011000'],
+ '.':['0000000','0000000','0000000','0000000','0000000','0000000','0000000','0000000','0011000','0011000']
+};
+const announcePalette=['#ffdc62','#ffce46','#ffbd27','#ffba21','#ffc52a','#ffbd21','#f8b11c','#efa019','#e79017','#d77d12'];
+function announcement(text,y=50){
+ text=String(text).trim().toUpperCase();
+ const adv=8,w=text.length*adv-1;let x=Math.round((256-w)/2);
+ const letters=[];
+ for(const ch of text){
+  let rows=announcementGlyphs[ch];
+  if(!rows&&glyphs[ch]){const g=glyphs[ch];rows=[g[0],g[1],g[2],g[2],g[3],g[4],g[5],g[6],g[6],g[7]];}
+  if(rows)letters.push({x,rows});x+=adv;
+ }
+ // Une ombre bleu nuit décalée de deux pixels; le premier plan reste lisible
+ // sur le décor, sans agrandir les lettres par un trait noir.
+ for(const l of letters)for(let j=0;j<l.rows.length;j++)for(let i=0;i<l.rows[j].length;i++)if(l.rows[j][i]==='1'){
+  ctx.fillStyle='#182a66';ctx.fillRect(l.x+i+1,y+j+1,2,2);
+ }
+ for(const l of letters)for(let j=0;j<l.rows.length;j++)for(let i=0;i<l.rows[j].length;i++)if(l.rows[j][i]==='1'){
+  ctx.fillStyle=announcePalette[j];ctx.fillRect(l.x+i,y+j,1,1);
+ }
+}
+function drawAnnouncements(){
+ const round=document.getElementById('round'),end=document.getElementById('end'),bonus=document.getElementById('zf-round-bonus');
+ if(end&&!end.hidden){
+  announcement(document.getElementById('verdict')?.textContent||'',50);
+ }else if(round&&round.style.display!=='none'){
+  const title=Array.from(round.childNodes).filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim();
+  if(title)announcement(title,50);
+  const battle=round.querySelector('.zf-battle');if(battle)txt(battle.textContent,128,65,gold,'center');
+ }
+ if(bonus&&!bonus.hidden&&(!end||end.hidden)){
+  const rows=bonus.querySelectorAll('div');
+  rows.forEach((row,i)=>{
+   const label=row.querySelector('span')?.textContent||'',value=row.querySelector('b')?.textContent||'';
+   txt(label,88,74+i*12);txt(value,168,74+i*12,gold,'right');
+  });
+ }
+}
 function draw(data){if(!ctx&&!init())return;
  ctx.clearRect(0,0,256,192);
  txt('1P',8,2);txt(data.scores[0],75,2,gold,'right');txt('HI',87,2);txt(data.highscore,166,2,gold,'right');
@@ -743,6 +796,7 @@ function draw(data){if(!ctx&&!init())return;
  txt(data.timer,128,26,gold,'center',true);
  txt(data.names[0],30,27);txt(data.names[1],224,27,blue,'right');
  marks(17,data.wins[0]);marks(231,data.wins[1]);
+ drawAnnouncements();
 }
 window.ZikaFighterBitmapHUD={draw};
 })();</script></body></html>
