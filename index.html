@@ -2,7 +2,7 @@
 /* Chaque publication porte son numéro de version. Les réglages restent conservés,
    seuls les anciens fichiers/cache du jeu sont nettoyés. */
 (function(){
-  const BUILD='zf-20261204-snes-announcements-v8';
+  const BUILD='zf-20261204-combat-audit-v9';
   window.ZikaFighterBuild=BUILD;
   try {
     const key='zikafighter-current-build';
@@ -341,11 +341,11 @@ function move(f,inp,dt,now){
   f.y=floor;f.vy=0;
  }
 }
-function strike(a,b,reach,damage,now,launch=0,anthoKind=null){
- if((!anthoKind&&(Math.abs(a.x-b.x)>reach||Math.abs(a.y-b.y)>130))||now<b.invulnerable)return false;
+function strike(a,b,reach,damage,now,launch=0,anthoKind=null,projectile=false){
+ if(b.health<=0||(!anthoKind&&!projectile&&(Math.abs(a.x-b.x)>reach||Math.abs(a.y-b.y)>130))||now<b.invulnerable)return false;
  const isSpecial=anthoKind==='charge'||anthoKind==='spirit';
  const blocked=!!b.guard&&anthoKind!=='strap'&&(!anthoKind||(window.ZikaAnthoAnimation.isLow(anthoKind)?!!b.crouch:anthoKind.startsWith('air')?!b.crouch:true));
- const actual=blocked?(anthoKind?(isSpecial?Math.max(1,Math.floor(damage/5)):0):Math.round(damage*.18)):damage;
+ const actual=Math.min(b.health,blocked?(anthoKind?(isSpecial?Math.max(1,Math.floor(damage/5)):0):projectile?5:Math.round(damage*.18)):damage);
  if(anthoKind)anthoImpact(anthoKind,blocked);else window.ZikaArcadeAudio?.playEffect('hit',(b.x/W)*2-1);
  if(b.name==='antho'){
    const grade=anthoKind?window.ZikaAnthoAnimation.grade(anthoKind):damage>=12?2:damage>=8?1:0;
@@ -388,9 +388,10 @@ function attack(f,kind,now){
 // Les collisions se produisent sur l'image active du coup, pas dès
 // l'appui sur le bouton. Une seule collision est autorisée par attaque.
 function resolveAttack(f,foe,now){
+ if(f.health<=0||foe.health<=0||f.grabbedBy)return;
  if(f.name==='antho'){
    const mod=window.ZikaAnthoAnimation,k=f.anthoAttack;
-   if(!k||f.hitDone||now>=f.actionUntil||now<f.stunUntil||now<f.anthoDizzyUntil)return;
+   if(!k||f.hitDone||now>=f.actionUntil||now<f.stunUntil||now<f.anthoDizzyUntil||now<f.anthoFallUntil)return;
    const fi=mod.frame(k,now-f.anthoAttackAt,anthoSpeed());
    if(k==='spirit'){if(fi>=4){f.hitDone=true;effects.push({x:f.x+f.dir*110,y:f.y-150,life:1.2,kind:'projectile',vx:f.dir*680,owner:f,antho:true});}return;}
    if(k==='strap'){if(fi>=2&&fi<=4&&Math.abs(f.x-foe.x)<185&&foe.y>=floor){f.hitDone=strike(f,foe,Infinity,16,now,-300,k);if(f.hitDone){foe.invulnerable=now+1000;if(foe.name==='antho'){f.grabVictim=foe;foe.grabbedBy=f;foe.vx=0;foe.vy=0;mod.grip(f,foe,fi);}}}return;}
@@ -399,7 +400,7 @@ function resolveAttack(f,foe,now){
    if(b&&target.some(t=>mod.hits(b,t))){const grade=mod.grade(k);f.hitDone=strike(f,foe,Infinity,k==='charge'?17:[5,8,12][grade],now,k==='crouchHK'?-160:0,k);}
    return;
  }
- if(f.hitDone||!f.hitKind||now<f.hitAt||now<f.stunUntil)return;
+ if(f.hitDone||!f.hitKind||now<f.hitAt||now<f.stunUntil||now>=f.actionUntil)return;
  const kind=f.hitKind;f.hitKind=null;f.hitDone=true;
  if(kind==='punch')strike(f,foe,195,9,now);
  else if(kind==='kick')strike(f,foe,224,14,now,-45);
@@ -415,23 +416,27 @@ function syncAnthoGrabs(now){
  a.grabVictim=null;v.grabbedBy=null;v.vx=a.dir*510;v.vy=-170;v.anthoFallAt=now;v.anthoFallUntil=now+960;v.stunUntil=now+960;v.invulnerable=now+960;anthoFx('ground');
  }
 }
-function ai(now){
+function ai(now,dt){
   const d=p.x-e.x,gap=Math.abs(d);
   const difficulty=Math.max(1,Math.min(8,Number(gameSettings.difficulty)||4));
   const strength=.4+difficulty*.15;
+  // Convertir la probabilité par image 60 Hz en probabilité selon le temps réel.
+  const chance=rate=>Math.random()<1-Math.pow(1-Math.min(.99,rate*strength),Math.max(0,dt)*60);
+  const defend=gap<230&&p.actionUntil>now&&(p.action==='special'||(e.name==='antho'&&chance(.25)));
+  const retreat=e.name==='antho'&&defend;
   return {
-    left:d<-(e.name==='antho'?130:185),right:d>(e.name==='antho'?130:185),jump:false,
-    punchM:e.name==='antho'&&gap<180&&Math.random()<.018*strength,
-    punchH:e.name==='antho'&&gap<180&&Math.random()<.013*strength,
-    kickM:e.name==='antho'&&gap<195&&Math.random()<.018*strength,
-    kickH:e.name==='antho'&&gap<195&&Math.random()<.013*strength,
-    charge:e.name==='antho'&&gap<220&&Math.random()<.006*strength,
-    spirit:e.name==='antho'&&gap>240&&Math.random()<.004*strength,
-    strap:e.name==='antho'&&gap<175&&Math.random()<.004*strength,
-    guard:(p.action==='special'&&gap<230)||Math.random()<.003*strength,
-    punch:gap<203&&Math.random()<.035*strength,
-    kick:gap<235&&Math.random()<.025*strength,
-    special:e.energy>=40&&gap<330&&Math.random()<.009*strength
+    left:retreat?e.dir>0:d<-(e.name==='antho'?130:185),right:retreat?e.dir<0:d>(e.name==='antho'?130:185),jump:false,
+    punchM:e.name==='antho'&&gap<180&&!defend&&chance(.018),
+    punchH:e.name==='antho'&&gap<180&&!defend&&chance(.013),
+    kickM:e.name==='antho'&&gap<195&&!defend&&chance(.018),
+    kickH:e.name==='antho'&&gap<195&&!defend&&chance(.013),
+    charge:e.name==='antho'&&gap<220&&!defend&&chance(.006),
+    spirit:e.name==='antho'&&gap>240&&!defend&&chance(.004),
+    strap:e.name==='antho'&&gap<175&&!defend&&chance(.004),
+    guard:defend||(e.name!=='antho'&&chance(.003)),
+    punch:gap<203&&!defend&&chance(.035),
+    kick:gap<235&&!defend&&chance(.025),
+    special:e.energy>=40&&gap<330&&!defend&&chance(.009)
   };
 }
 // L'ombre reste sur le sol de l'arène, même quand le combattant saute.
@@ -597,7 +602,7 @@ function advanceRoundEnd(now,dt){
  return now;
 }
 function frame(now){const dt=Math.min(.035,(now-last)/1000||.016);last=now;if(!p||!e)return;let renderNow=now;if(status==='ko'||status==='between')renderNow=advanceRoundEnd(now,dt);if(status==='ready'&&now>=started){status='fight';prompt('FIGHT!','fight');fightPromptUntil=now+850;window.ZikaArcadeAudio?.playCombatVoice?.('fight')}if(status==='fight'){if(fightPromptUntil&&now>=fightPromptUntil){$('#round').style.display='none';fightPromptUntil=0;}
-clock=gameSettings.timeLimit?Math.max(0,99-(now-started)/1000):99;move(p,controls(),dt,now);move(e,gameSettings.players===2?controls2():ai(now),dt,now);// Empêcher les silhouettes de traverser physiquement l'adversaire.
+clock=gameSettings.timeLimit?Math.max(0,99-(now-started)/1000):99;move(p,controls(),dt,now);move(e,gameSettings.players===2?controls2():ai(now,dt),dt,now);// Empêcher les silhouettes de traverser physiquement l'adversaire.
  const minGap=p.name==='antho'||e.name==='antho'?130:164;
  if(!p.grabbedBy&&!e.grabbedBy&&Math.abs(p.x-e.x)<minGap){
   const delta=(minGap-Math.abs(p.x-e.x))/2;
@@ -608,7 +613,7 @@ clock=gameSettings.timeLimit?Math.max(0,99-(now-started)/1000):99;move(p,control
  resolveAttack(p,e,now);
  resolveAttack(e,p,now);
  syncAnthoGrabs(now);
-for(const fx of effects){if(fx.kind==='projectile'){fx.x+=fx.vx*dt;const foe=fx.owner===p?e:p;if(Math.abs(fx.x-foe.x)<60&&Math.abs(fx.y-(foe.y-120))<90){if(fx.antho){strike(fx.owner,foe,Infinity,15,now,-100,'spirit');}else{foe.health=Math.max(0,foe.health-(foe.guard?5:21));foe.stunUntil=now+210;foe.vy=-120;fx.owner.energy=Math.min(100,fx.owner.energy+12);effects.push({x:foe.x,y:foe.y-120,life:.17,kind:'impact',blocked:!!foe.guard});}fx.life=0}}fx.life-=dt;}effects=effects.filter(fx=>fx.life>0);if(!p.grabbedBy&&!e.grabbedBy&&(p.health<=0||e.health<=0||(gameSettings.timeLimit&&clock<=0)))end(p.health===e.health?null:p.health>e.health);
+for(const fx of effects){if(fx.kind==='projectile'){fx.x+=fx.vx*dt;const foe=fx.owner===p?e:p;if(Math.abs(fx.x-foe.x)<60&&Math.abs(fx.y-(foe.y-120))<90){if(fx.antho?strike(fx.owner,foe,Infinity,15,now,-100,'spirit',true):strike(fx.owner,foe,Infinity,21,now,-120,null,true))fx.life=0}}fx.life-=dt;}effects=effects.filter(fx=>fx.life>0);if(!p.grabbedBy&&!e.grabbedBy&&(p.health<=0||e.health<=0||(gameSettings.timeLimit&&clock<=0)))end(p.health===e.health?null:p.health>e.health);
 }updateStageCamera(dt);draw(renderNow);$('#timer').textContent=gameSettings.timeLimit?Math.ceil(clock):'∞';$('#timer').parentElement.classList.toggle('zf-ko-red',(p.health<25||e.health<25||status==='ko')&&Math.floor(now/140)%2===0);$('#hp1').style.width=p.health+'%';$('#hp2').style.width=e.health+'%';$('#sp1').style.width=p.energy+'%';$('#sp2').style.width=e.energy+'%';window.ZikaFighterBitmapHUD?.draw({scores,highscore,players:gameSettings.players,hp:[p.health,e.health],timer:gameSettings.timeLimit?Math.ceil(clock):'∞',names:[names[p.name],names[e.name]],wins:roundWins,flash:(p.health<25||e.health<25||status==='ko')&&Math.floor(now/140)%2===0});if(status!=='menu'&&(status!=='done'||now<koTime))anim=requestAnimationFrame(frame)}
 const commonKeys={KeyA:'left',KeyQ:'left',KeyD:'right',KeyZ:'jump',KeyW:'jump',KeyS:'guard'};
 const singlePlayerArrows={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'jump',ArrowDown:'guard',Space:'jump'};
