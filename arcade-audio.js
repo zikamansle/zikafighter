@@ -296,6 +296,52 @@
     const filename=voiceFiles[kind];if(!filename)return false;
     return playClip('./assets/audio/'+encodeURIComponent(filename));
   }
+  // Voix de combat annulable : aucune annonce d'un ancien round ne peut
+  // réapparaître après une revanche ou un retour au menu.
+  let combatVoice=null;
+  function stopCombatVoice(){
+    const old=combatVoice;
+    if(!old)return;
+    combatVoice=null;
+    try{old.stop?.();}catch(_){}
+    old.finish(false);
+  }
+  async function playCombatVoice(kind){
+    stopCombatVoice();
+    const file=voiceFiles[kind];
+    if(!file||clamp(settings.fxVolume,0,10)===0)return false;
+    const url='./assets/audio/'+encodeURIComponent(file);
+    let resolveDone;
+    const done=new Promise(resolve=>{resolveDone=resolve;});
+    const voice={stop:null,finished:false,finish(ok){
+      if(voice.finished)return;
+      voice.finished=true;
+      if(combatVoice===voice)combatVoice=null;
+      resolveDone(ok);
+    }};
+    combatVoice=voice;
+    const buffer=await preloadClip(url);
+    if(voice.finished||combatVoice!==voice)return done;
+    if(buffer&&unlock()){
+      try{
+        const source=ctx.createBufferSource(),gain=ctx.createGain();
+        source.buffer=buffer;gain.gain.value=sampleGain(buffer);
+        source.connect(gain);gain.connect(sfxOut);
+        voice.stop=()=>source.stop();
+        source.onended=()=>voice.finish(true);
+        source.start();
+        return done;
+      }catch(_){}
+    }
+    try{
+      const el=new Audio(url);
+      el.loop=false;el.volume=clamp(settings.fxVolume,0,10)/10;
+      voice.stop=()=>{el.pause();el.currentTime=0;};
+      el.onended=()=>voice.finish(true);el.onerror=()=>voice.finish(false);
+      const p=el.play();if(p?.catch)p.catch(()=>voice.finish(false));
+    }catch(_){voice.finish(false);}
+    return done;
+  }
   function logo(){if(!unlock())return;[392,523.25,659.25,1046.5].forEach((f,i)=>note(f,.16,i*.11,'square',.12));}
   function select(){playEffect('confirm');}
   function transition(){if(!unlock())return;[392,466,587,784].forEach((f,i)=>note(f,.08,i*.065,'sawtooth',.09));}
@@ -304,7 +350,7 @@
   window.addEventListener('zika:settings-changed',event=>setSettings(event.detail));
   window.ZikaArcadeAudio={
     unlock,logo,startTitle,stop,select,transition,isRunning,volume,
-    setLevels,setSettings,playEffect,playVoice,playSample,playClip,preloadClip,sampleGain,playStageVoice,stopStageVoice,playPlaneSample,stopPlaneSample,
+    setLevels,setSettings,playEffect,playVoice,playCombatVoice,stopCombatVoice,playSample,playClip,preloadClip,sampleGain,playStageVoice,stopStageVoice,playPlaneSample,stopPlaneSample,
     getSettings:()=>({...settings})
   };
 })();
