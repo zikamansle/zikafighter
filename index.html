@@ -2,7 +2,7 @@
 /* Chaque publication porte son numéro de version. Les réglages restent conservés,
    seuls les anciens fichiers/cache du jeu sont nettoyés. */
 (function(){
-  const BUILD='zf-20261204-bitmap-hud-v5';
+  const BUILD='zf-20261204-bitmap-hud-v6';
   window.ZikaFighterBuild=BUILD;
   try {
     const key='zikafighter-current-build';
@@ -724,7 +724,7 @@ function bar(x,hp,reverse){
  if(fill>0){const fx=reverse?x+w-1-fill:x+1;ctx.fillStyle='#ffdf00';ctx.fillRect(fx,y+2,fill,h-4);ctx.fillStyle='#ffeb5c';ctx.fillRect(fx,y+1,fill,1);}
  ctx.fillStyle='#ffe1d8';ctx.fillRect(x+1,y+h-2,w-2,1);
 }
-function marks(x,n){for(let i=0;i<n;i++){let y=17+i*10;ctx.fillStyle='#ffdf56';ctx.fillRect(x,y,8,8);ctx.fillStyle='#b92821';ctx.fillRect(x+1,y+1,6,6);shape(['10001','10001','01010','01010','00100'],x+1,y+1,['#ffdb42'],'1','1','#b92821');}}
+function marks(x,n){for(let i=0;i<n;i++){let y=17+i*10;ctx.fillStyle='#ffdf56';ctx.fillRect(x,y,8,8);ctx.fillStyle='#b92821';ctx.fillRect(x+1,y+1,6,6);shape(['10001','10001','01010','01010','00100'],x+1,y+1,['#ffdb42'],1,1,'#b92821');}}
 function draw(data){if(!ctx&&!init())return;
  ctx.clearRect(0,0,256,224);
  txt('1P',8,3);txt(data.scores[0],75,3,gold,'right');txt('HI',87,3);txt(data.highscore,166,3,gold,'right');
