@@ -66,6 +66,8 @@ function install(pose,images){
  return true;
 }
 function poseFor(f,now){
+ if(f.roundCelebration&&f.roundResult==='win'&&available.victoire)return 'victoire';
+ if(f.roundCelebration&&f.roundResult==='lose'&&f.health<=0&&available.ko)return 'ko';
  if(f.health<=0)return f.y<754?(f.jumpPose?.startsWith('saut_')?f.jumpPose:'saut_neutre'):'chute_arriere';
  if(now<f.stunUntil)return f.guard?'touche_accroupi':'touche_moyen';
  if(now<f.actionUntil){
