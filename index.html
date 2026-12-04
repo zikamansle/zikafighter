@@ -2,7 +2,7 @@
 /* Chaque publication porte son numéro de version. Les réglages restent conservés,
    seuls les anciens fichiers/cache du jeu sont nettoyés. */
 (function(){
-  const BUILD='zf-20261204-hud-snes-v1';
+  const BUILD='zf-20261204-cadrage-snes-v2';
   window.ZikaFighterBuild=BUILD;
   try {
     const key='zikafighter-current-build';
@@ -53,7 +53,7 @@ html:not(.zf-intro-booted) body>footer{visibility:hidden!important}
 #fight .side .name{order:1;font-size:2.7cqw;line-height:1.2;color:#ffbe4a;letter-spacing:0;padding:0;margin-top:.7cqw;text-shadow:.2cqw .22cqw #733318,.35cqw .4cqw #111}
 #fight .side .energy{display:none!important}
 #fight .timer{width:auto;font-size:4.15cqw;line-height:1;text-align:center;font-weight:400;color:#ffc052;text-shadow:.24cqw .24cqw #7c311d,.36cqw .36cqw #000}
-#fight .timer span{display:flex;align-items:center;justify-content:center;height:4.0cqw;margin-top:-.42cqw;background:#080808;border:.32cqw solid #fff6d8;color:#fff4d8;font-family:var(--zika-font-title);font-size:3.25cqw;line-height:1;text-shadow:none}
+#fight .timer span{display:flex;align-items:center;justify-content:center;height:4.0cqw;margin-top:-.42cqw;background:none;border:0;color:#fff8df;font-family:var(--zika-font-title);font-size:3.25cqw;line-height:1;-webkit-text-stroke:.18cqw #111d63;paint-order:stroke fill;text-shadow:.22cqw .22cqw #111d63,.35cqw .35cqw #111d63}
 #fight .timer b{display:block;font-weight:400;margin-top:.15cqw}
 #fight .zf-round-wins{display:flex;gap:.45cqw;height:1.7cqw;margin-top:.45cqw}
 #fight .right .zf-round-wins{justify-content:flex-end}
@@ -82,6 +82,8 @@ html:not(.zf-intro-booted) body>footer{visibility:hidden!important}
    Les illustrations ne sont pas encore des sprite sheets d'animation définitives. */
 (()=>{'use strict';
 const $=s=>document.querySelector(s); const canvas=$('#game'); const ctx=canvas.getContext('2d');const W=1152,H=864, floor=754;
+// Projection de combat inspirée du cadrage SNES 4:3. Conserver les coordonnées physiques, y compris Pascal (754).
+const FIGHTER_RENDER_SCALE=1.08, FLOOR_RENDER_OFFSET=14;
 const fighterDisplayNames=['Pascal','Micka','Emma','Julie','Antho','Fabrice','Sandy','Fabienne','Fabienne','Billy','Ludo','Ju','Béné','Kév','Loïc','Laura','Val','Victor','Élo','Djo'];
 const fighterSlugs=fighterDisplayNames.map((n,i)=>i===7?'fabienne-1':i===8?'fabienne-2':n.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''));
 const names=Object.fromEntries(fighterSlugs.map((key,i)=>[key,fighterDisplayNames[i].toUpperCase()]));
@@ -329,7 +331,7 @@ function ai(now){
 function drawFloorShadow(f){
  const airborne=Math.max(0,floor-f.y);
  const width=Math.max(26,58-airborne*.10);
- const cx=Math.round(f.x), cy=Math.round(floor+2);
+ const cx=Math.round(f.x), cy=Math.round(floor+FLOOR_RENDER_OFFSET+2);
  ctx.save();
  ctx.fillStyle='#03081666';
  ctx.fillRect(cx-Math.round(width),cy,Math.round(width*2),5);
@@ -341,8 +343,8 @@ function drawFigure(f,now){
  drawFloorShadow(f);
  const im=images[f.name];
  ctx.save();
- ctx.translate(Math.round(f.x),Math.round(f.y));
- ctx.scale(f.dir,1);
+ ctx.translate(Math.round(f.x),Math.round(f.y+FLOOR_RENDER_OFFSET));
+ ctx.scale(f.dir*FIGHTER_RENDER_SCALE,FIGHTER_RENDER_SCALE);
  ctx.imageSmoothingEnabled=false;
  if(f.name==='pascal'){
   window.ZikaPascalAnimation?.draw?.(ctx,f,now);
@@ -411,10 +413,10 @@ function drawCombatEffect(fx){
  if(fx.kind==='impact')drawImpactPixels(fx);
  else if(fx.kind==='projectile')drawProjectilePixels(fx);
 }
-function draw(now){ctx.clearRect(0,0,W,H);const bg=images[config.stage];if(bg&&bg.complete&&bg.naturalWidth&&bg.naturalHeight){const sw=Math.min(bg.naturalWidth,bg.naturalHeight*W/H)/1.18;const sh=sw*H/W;
+function draw(now){ctx.clearRect(0,0,W,H);const bg=images[config.stage];if(bg&&bg.complete&&bg.naturalWidth&&bg.naturalHeight){const sw=Math.min(bg.naturalWidth,bg.naturalHeight*W/H);const sh=sw*H/W;
  const sx=Math.round((bg.naturalWidth-sw)*(0.5+0.42*stageCameraPan));
- const sy=(bg.naturalHeight-sh)/2;ctx.drawImage(bg,sx,sy,sw,sh,0,0,W,H)}else{ctx.fillStyle='#2870bd';ctx.fillRect(0,0,W,H)}
-const duo=[p,e].sort((a,b)=>a.x-b.x);for(const f of duo)drawFigure(f,now);for(const fx of effects)drawCombatEffect(fx);}
+ const sy=bg.naturalHeight-sh;ctx.drawImage(bg,sx,sy,sw,sh,0,0,W,H)}else{ctx.fillStyle='#2870bd';ctx.fillRect(0,0,W,H)}
+const duo=[p,e].sort((a,b)=>a.x-b.x);for(const f of duo)drawFigure(f,now);ctx.save();ctx.translate(0,FLOOR_RENDER_OFFSET);for(const fx of effects)drawCombatEffect(fx);ctx.restore();}
 function end(winner){
   if(status!=='fight')return;
   window.ZikaArcadeAudio?.playEffect('ko');
