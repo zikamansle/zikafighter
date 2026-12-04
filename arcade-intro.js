@@ -297,7 +297,7 @@
   let titleMusicAvailable=true;
   titleMusic.addEventListener('error',()=>{titleMusicAvailable=false;});
   function playTitleMusic(){
-    if(!titleMusicAvailable)return;
+    if(closed||!overlay.isConnected||!titleMusicAvailable||!['title','options'].includes(phase))return;
     try{const p=titleMusic.play();if(p&&typeof p.catch==='function')p.catch(()=>{});}catch(_){}
   }
   let phase='legal',status='pending',closed=false,raf=0;
@@ -1478,7 +1478,7 @@
   },true);
   // Réactivation du son sur geste explicite, en respectant les règles du navigateur.
   document.addEventListener('pointerdown',()=>{
-    if(phase==='title'||phase==='options'){
+    if(!closed&&overlay.isConnected&&(phase==='title'||phase==='options')){
       prepareMenuSfx();
       if(titleMusic.paused&&!musicTestAudio)playTitleMusic();
     }
