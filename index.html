@@ -2,7 +2,7 @@
 /* Chaque publication porte son numéro de version. Les réglages restent conservés,
    seuls les anciens fichiers/cache du jeu sont nettoyés. */
 (function(){
-  const BUILD='zf-20261204-round-results-v2';
+  const BUILD='zf-20261204-snes-hud-single-grid-v3';
   window.ZikaFighterBuild=BUILD;
   try {
     const key='zikafighter-current-build';
@@ -39,51 +39,43 @@ html:not(.zf-intro-booted) body>footer{visibility:hidden!important}
 #select:not(.zf-select-screen){display:none!important}
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;background:#000;font-family:"ZikaSFII",monospace;color:white}header{display:flex;align-items:center;justify-content:space-between;max-width:1210px;margin:auto;padding:16px 20px}.mark{font-size:clamp(26px,5vw,51px);font-style:italic;font-weight:1000;letter-spacing:-2px;color:#fff;text-shadow:4px 5px #15377c,7px 8px #000}.mark em{color:#ffe13f;font-style:italic;text-shadow:3px 5px #c93524}.mark small{display:block;font-size:11px;letter-spacing:3px;font-weight:700;color:#a4e8f7;text-shadow:none}main{max-width:1200px;margin:0 auto;padding:0 12px 30px}button{cursor:pointer;font-weight:900;font-family:inherit;touch-action:none}header button,#back,#retry{background:#213b70;color:#fff;border:2px solid #93c3ed;padding:10px}.select{background:linear-gradient(155deg,#1b2d5d,#070e29);border:3px solid #caa14a;box-shadow:0 20px 60px #0008;padding:24px;border-radius:8px;text-align:center}.eyebrow{color:#ffe76e;font-weight:900;font-size:13px;letter-spacing:3px}h1{font-size:clamp(22px,5vw,42px);text-shadow:3px 4px #b51c28;margin:10px 0}.select p{color:#b8c9ee;font-size:14px}.pick{display:flex;justify-content:center;gap:22px;margin:18px auto;max-width:800px}.pickcard{width:260px;height:350px;position:relative;border:3px solid #415a99;border-radius:6px;background:radial-gradient(ellipse at 40% 35%,#385db3,#101733 74%);color:white;overflow:hidden}.pickcard.active{border-color:#ffda41;box-shadow:0 0 20px #ffaa3166}.pickcard img{width:100%;height:277px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 11px 8px #0009)}.pickcard strong{display:block;font-size:29px;color:#ffe06d;text-shadow:3px 3px #831c34}.pickcard span{font-size:11px;color:#9dd5ff;letter-spacing:1px}.startrow{display:flex;align-items:end;justify-content:center;gap:20px;flex-wrap:wrap;margin:24px auto}.startrow label{display:grid;text-align:left;font-weight:900;color:#ffd868;gap:7px}.startrow select{background:#182c58;border:2px solid #689acd;padding:12px;color:#fff;font:700 16px "ZikaSFII",monospace;border-radius:4px}.start{background:linear-gradient(#ffe36c,#ff9623);color:#1a1b40;border:3px solid #fff5aa;font-size:19px;padding:12px 25px;box-shadow:0 6px #913c24}#fight{width:100%;max-width:960px;margin:0 auto}.board{background:#040719;padding:4px;border:4px solid #4963b8;box-shadow:0 25px 50px #0008}.scene{position:relative;aspect-ratio:4 / 3;overflow:hidden}#game{width:100%;height:100%;display:block;image-rendering:pixelated;background:#2757ae}.hud{position:absolute;left:1.3%;right:1.3%;top:1.5%;pointer-events:none}.healthrow{display:flex;gap:12px;align-items:start}.side{width:43%}.side.right{text-align:right}.name{font-size:clamp(12px,2vw,22px);font-weight:1000;text-shadow:2px 3px #090b24;padding-bottom:3px}.meter{height:clamp(12px,2vw,25px);border:3px solid #f7efce;background:#551c34;box-shadow:3px 4px #0008}.meter div{width:100%;height:100%;background:linear-gradient(#fff65c,#e9b824)}.side.right .meter div{margin-left:auto}.energy{height:8px;margin-top:4px;background:#0f2140;border:1px solid #bed3e6}.energy div{height:100%;width:0%;background:linear-gradient(to right,#1dd4f2,#a953ff)}.timer{width:14%;flex-shrink:0;text-align:center;color:#ffe43c;text-shadow:2px 3px #7d1932;font-weight:1000;font-size:clamp(23px,4vw,51px);line-height:.83}.timer span{display:block;font-size:.52em}.round,.end{position:absolute;inset:0;display:grid;place-content:center;text-align:center;font-size:clamp(28px,6vw,75px);font-weight:1000;font-style:italic;color:#fff0a4;text-shadow:4px 5px #ac2846,8px 8px #08132c;pointer-events:none}.round strong{color:#ffd04b;font-size:1.55em}.end{background:#0009;pointer-events:auto;gap:12px;justify-items:center}.end[hidden],#fight[hidden],#home[hidden]{display:none}.end h2{font-size:clamp(34px,7vw,80px);margin:0}.end button{font-size:17px}.ctrl{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 0;flex-wrap:wrap}.ctrlgroup{display:flex;gap:8px}.ctrlgroup button{min-width:60px;min-height:55px;background:#243f7e;border:2px solid #82afe7;color:#fff;border-radius:6px;box-shadow:0 4px #080f23}.ctrlgroup button.special{background:#a9275d;border-color:#fba6ce}.ctrlgroup button:active{filter:brightness(1.5)}.hint,footer{font-size:13px;line-height:1.5;color:#acbad7;text-align:center}footer{padding:8px 20px 30px;max-width:1000px;margin:auto}@media(max-width:720px){.select{padding:12px}.pick{gap:8px}.pickcard{width:48%;height:278px}.pickcard img{height:210px}.pickcard strong{font-size:23px}.ctrl{justify-content:center}.ctrlgroup{width:100%;justify-content:center}.ctrlgroup button{min-width:0;flex:1;font-size:12px}.mark{letter-spacing:-1px}.healthrow{gap:3px}}
 
-/* HUD 4:3 : disposition de Street Fighter II Turbo SNES, sans jauge Super. */
+/* HUD SNES 256×224 : une seule grille, d'après les éléments HUD Super Nintendo.
+   8px de marge des scores, barres x30–119 / 135–224, KO x119–135.
+   Le HUD seul est modifié : ni sprites, ni arènes, ni moteur de combat. */
 #fight .board{padding:0;border:0;box-shadow:none;background:#000}
 #fight .scene{container-type:inline-size}
-#fight .hud{inset:2.5% 4.7% auto;pointer-events:none}
-#fight .zf-scoreline{display:flex;justify-content:space-between;align-items:center;color:#ffbd55;font-size:2.75cqw;line-height:1;text-shadow:.2cqw .2cqw #8a3919,.3cqw .3cqw #161229;margin-bottom:.6cqw}
-#fight .healthrow{display:grid;grid-template-columns:1fr 5.9cqw 1fr;gap:0;align-items:start}
-#fight .side{width:auto;display:flex;flex-direction:column;min-width:0}
-#fight .side .meter{order:0;height:3.2cqw;min-height:0;border:.42cqw solid #fff9d8;background:#ec2821;box-shadow:0 .25cqw #000;border-radius:0}
-#fight .meter div{background:#ffdf25;height:100%;margin:0;box-shadow:inset 0 .30cqw #fff47a,inset 0 -.28cqw #d9a51c}
+#fight .hud{inset:5.8% 0 auto;pointer-events:none;color:#ffb84c;font-family:var(--zika-font-game)!important;font-weight:400;font-synthesis:none}
+#fight .zf-scoreline{position:relative;margin:0 3.125cqw;height:4.3cqw;font:400 3.125cqw/1 var(--zika-font-game);color:#ffb84c;text-shadow:.39cqw .39cqw #24154e;display:grid;grid-template-columns:30% 40% 30%;align-items:start}
+#fight .zf-scoreline>span{display:flex;justify-content:space-between;align-items:start;gap:.8cqw;white-space:nowrap;position:static}
+#fight .zf-scoreline>span:nth-child(2){padding:0 2.7cqw}
+#fight #zf-score-right{justify-content:flex-end}
+#fight #zf-score2[hidden]{display:none}
+#fight .healthrow{margin:0 12.109375cqw;display:grid;grid-template-columns:minmax(0,1fr) 6.25cqw minmax(0,1fr);gap:0;align-items:start}
+#fight .side{position:relative;display:flex;flex-direction:column;width:auto;min-width:0}
+#fight .side .meter{order:0;height:3.90625cqw;min-height:0;border:.390625cqw solid #fff9db;border-radius:.39cqw;background:#f81800;box-shadow:0 .39cqw #191448;overflow:hidden}
+#fight .meter div{background:#ffdf00;height:100%;margin:0;box-shadow:inset 0 .390625cqw #fff47a;transition:none}
 #fight .side.left .meter div{margin-left:auto}
-#fight .side.right .meter div{margin-right:auto;margin-left:0}
-#fight .side .name{order:1;font-size:2.7cqw;line-height:1.2;color:#ffbe4a;letter-spacing:0;padding:0;margin-top:.7cqw;text-shadow:.2cqw .22cqw #733318,.35cqw .4cqw #111}
+#fight .side.right .meter div{margin-left:0;margin-right:auto}
+#fight .side .name{order:1;font-family:var(--zika-font-game)!important;font-weight:400;font-size:3.125cqw;line-height:1;padding:0;margin-top:.78cqw;letter-spacing:0;color:#ffb84c;text-shadow:.39cqw .39cqw #231850;white-space:nowrap}
+#fight .side.right .name{text-align:right}
 #fight .side .energy{display:none!important}
-#fight .timer{width:auto;font-size:4.15cqw;line-height:1;text-align:center;font-weight:400;color:#ffc052;text-shadow:.24cqw .24cqw #7c311d,.36cqw .36cqw #000}
-#fight .timer span{display:flex;align-items:center;justify-content:center;height:4.0cqw;margin-top:-.42cqw;background:none;border:0;color:#fff8df;font-family:var(--zika-font-title);font-size:3.25cqw;line-height:1;-webkit-text-stroke:.18cqw #111d63;paint-order:stroke fill;text-shadow:.22cqw .22cqw #111d63,.35cqw .35cqw #111d63}
-#fight .timer b{display:block;font-weight:400;margin-top:.15cqw}
-#fight .zf-round-wins{display:flex;gap:.45cqw;height:1.7cqw;margin-top:.45cqw}
-#fight .right .zf-round-wins{justify-content:flex-end}
-#fight .zf-round-wins i{display:block;width:1.55cqw;height:1.55cqw;background:#ffdb27;clip-path:polygon(50% 0,65% 30%,100% 34%,75% 59%,81% 100%,50% 80%,19% 100%,25% 59%,0 34%,35% 30%)}
-#fight .round{inset:32% 0 auto;place-content:center;background:none;font-family:var(--zika-font-title)!important;font-size:6.4cqw;font-style:normal;font-weight:400;line-height:1.1;letter-spacing:0;color:#ffb74c;text-shadow:.22cqw .22cqw #d44124,.45cqw .45cqw #160f45}
-#fight .round[data-phase="fight"],#fight .round[data-phase="ko"]{font-size:10cqw;color:#ffdd4e;text-shadow:.35cqw .35cqw #b62125,.65cqw .65cqw #101641}
+#fight .timer{width:auto;min-width:0;line-height:1;text-align:center;font-family:var(--zika-font-game)!important;font-weight:400;color:#ffb840;text-shadow:.39cqw .39cqw #25144b}
+#fight .timer span{display:flex;align-items:center;justify-content:center;box-sizing:border-box;height:4.6875cqw;margin-top:-.390625cqw;background:#050505;color:#fff;font-family:var(--zika-font-title)!important;font-size:4.3cqw;line-height:1;letter-spacing:-.25cqw;text-shadow:none;-webkit-text-stroke:.13cqw #111}
+#fight .timer b{display:block;font:400 4.6875cqw/1 var(--zika-font-game);margin-top:.39cqw}
+#fight .timer.zf-ko-red span{color:#f82a16}
+#fight .zf-round-wins{display:flex;flex-direction:column;gap:.39cqw;position:absolute;top:0;left:-9cqw;margin:0;height:auto}
+#fight .right .zf-round-wins{left:auto;right:-9cqw}
+#fight .zf-round-wins i{display:block;width:2.9cqw;height:2.9cqw;background:#c82b19;border:.39cqw solid #ffdb4a;box-shadow:.39cqw .39cqw #25144b;clip-path:none}
+#fight .zf-round-wins i::after{content:"";display:block;width:100%;height:100%;background:#ffdb4a;clip-path:polygon(15% 13%,35% 13%,50% 42%,65% 13%,85% 13%,59% 55%,80% 87%,60% 87%,40% 87%,21% 55%)}
+#fight .round{inset:36% 0 auto;place-content:center;background:none;font-family:var(--zika-font-title)!important;font-size:5.47cqw;font-style:normal;font-weight:400;line-height:1;letter-spacing:0;color:#ffb34e;text-shadow:-.19cqw 0 #c43223,.39cqw .39cqw #24134b;transform:none}
+#fight .round .zf-battle{display:block;font:400 3.125cqw/1 var(--zika-font-game);color:#ffb34e;text-shadow:.39cqw .39cqw #24134b;margin-top:1.55cqw;letter-spacing:0}
+#fight .round[data-phase="fight"]{font-size:5.47cqw}
+#fight .round[data-phase="ko"]{font-size:6.25cqw;color:#ffb34e}
 #fight .round strong{font:inherit;color:inherit}
 #fight .end{background:#0007;font-style:normal}
-#fight .end h2{color:#ffc052;text-shadow:.35cqw .35cqw #bf3825,.6cqw .6cqw #101641}
-
-/* HUD compact, cadré sur les captures SNES de référence. */
-#fight .hud{inset:1.45% 3.2% auto}
-#fight .zf-scoreline{font-size:2.55cqw;margin:0 0 .30cqw;line-height:1.08;color:#ffbe47;letter-spacing:0}
-#fight .zf-scoreline span:nth-child(2){position:absolute;left:34%}
-#fight .zf-scoreline span span:nth-child(2){position:static}
-#fight .healthrow{margin:0 8.4%;grid-template-columns:1fr 5.9cqw 1fr}
-#fight .side .meter{height:3.2cqw;border:.35cqw solid #fff9eb;border-radius:.32cqw;background:#ed171d;box-shadow:0 .22cqw #1c245c}
-#fight .meter div{background:#ffda00;box-shadow:inset 0 .18cqw #ffe659}
-#fight .side .name{font-size:2.55cqw;margin-top:.32cqw;line-height:1.06}
-#fight .timer span{font-size:3.8cqw;letter-spacing:-.15cqw;margin-top:-.33cqw;color:#fff;line-height:1}
-#fight .timer b{font-size:3.6cqw;line-height:1;margin-top:.05cqw}
-#fight .round{inset:31% 0 auto;font-size:6.25cqw;line-height:1.1;color:#ffbb74;text-shadow:.22cqw .22cqw #b63b27,.43cqw .43cqw #17194c}
-#fight .round .zf-battle{display:block;font:400 3.05cqw var(--zika-font-game);color:#ffc15a;text-shadow:.19cqw .19cqw #8e3422,.36cqw .36cqw #17194c;margin-top:1.5cqw;letter-spacing:.18cqw}
-#fight .round[data-phase="fight"],#fight .round[data-phase="ko"]{font-size:8.4cqw}
-#fight .zf-round-wins{position:absolute;left:0;top:3.0cqw;margin:0}
-#fight .right .zf-round-wins{left:auto;right:0}
-#fight .zf-round-wins i{width:3.0cqw;height:3.0cqw;background:#bd2522;border:.18cqw solid #ffe46c;clip-path:none;box-shadow:inset 0 0 0 .18cqw #842123}
-#fight .zf-round-wins i::after{content:"";display:block;width:100%;height:100%;background:#ffdc38;clip-path:polygon(15% 13%,35% 13%,50% 42%,65% 13%,85% 13%,59% 55%,80% 87%,60% 87%,50% 67%,40% 87%,20% 87%,41% 55%)}
-#fight .round[data-phase="result"]{inset:23% 0 auto;font-size:6.25cqw}
-#fight .zf-round-bonus{position:absolute;top:36%;left:0;right:0;display:grid;justify-content:center;gap:1.0cqw;font:400 3.2cqw/1.12 var(--zika-font-game);color:#ffc15a;text-shadow:.22cqw .22cqw #923d26,.39cqw .39cqw #11194c;pointer-events:none}
+#fight .end h2{color:#ffb34e;text-shadow:.39cqw .39cqw #24134b}
+#fight .round[data-phase="result"]{inset:28% 0 auto;font-size:5.47cqw}
+#fight .zf-round-bonus{position:absolute;top:39%;left:0;right:0;display:grid;justify-content:center;gap:1.0cqw;font:400 3.125cqw/1.12 var(--zika-font-game);color:#ffc15a;text-shadow:.22cqw .22cqw #923d26,.39cqw .39cqw #11194c;pointer-events:none}
 #fight .zf-round-bonus[hidden]{display:none}
 #fight .zf-round-bonus div{display:grid;grid-template-columns:16cqw 17cqw;gap:3cqw}
 #fight .zf-round-bonus b{font-weight:400;text-align:right;font-variant-numeric:tabular-nums}
@@ -606,7 +598,7 @@ clock=gameSettings.timeLimit?Math.max(0,99-(now-started)/1000):99;move(p,control
  resolveAttack(e,p,now);
  syncAnthoGrabs(now);
 for(const fx of effects){if(fx.kind==='projectile'){fx.x+=fx.vx*dt;const foe=fx.owner===p?e:p;if(Math.abs(fx.x-foe.x)<60&&Math.abs(fx.y-(foe.y-120))<90){if(fx.antho){strike(fx.owner,foe,Infinity,15,now,-100,'spirit');}else{foe.health=Math.max(0,foe.health-(foe.guard?5:21));foe.stunUntil=now+210;foe.vy=-120;fx.owner.energy=Math.min(100,fx.owner.energy+12);effects.push({x:foe.x,y:foe.y-120,life:.17,kind:'impact',blocked:!!foe.guard});}fx.life=0}}fx.life-=dt;}effects=effects.filter(fx=>fx.life>0);if(!p.grabbedBy&&!e.grabbedBy&&(p.health<=0||e.health<=0||(gameSettings.timeLimit&&clock<=0)))end(p.health===e.health?null:p.health>e.health);
-}updateStageCamera(dt);draw(renderNow);$('#timer').textContent=gameSettings.timeLimit?Math.ceil(clock):'∞';$('#hp1').style.width=p.health+'%';$('#hp2').style.width=e.health+'%';$('#sp1').style.width=p.energy+'%';$('#sp2').style.width=e.energy+'%';if(status!=='menu'&&(status!=='done'||now<koTime))anim=requestAnimationFrame(frame)}
+}updateStageCamera(dt);draw(renderNow);$('#timer').textContent=gameSettings.timeLimit?Math.ceil(clock):'∞';$('#timer').parentElement.classList.toggle('zf-ko-red',(p.health<25||e.health<25||status==='ko')&&Math.floor(now/140)%2===0);$('#hp1').style.width=p.health+'%';$('#hp2').style.width=e.health+'%';$('#sp1').style.width=p.energy+'%';$('#sp2').style.width=e.energy+'%';if(status!=='menu'&&(status!=='done'||now<koTime))anim=requestAnimationFrame(frame)}
 const commonKeys={KeyA:'left',KeyQ:'left',KeyD:'right',KeyZ:'jump',KeyW:'jump',KeyS:'guard'};
 const singlePlayerArrows={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'jump',ArrowDown:'guard',Space:'jump'};
 const presetAttacks=[
