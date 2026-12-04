@@ -28,6 +28,7 @@ const ready=Promise.all(Object.entries(atlas).map(([k,d])=>new Promise(resolve=>
 function duration(k,speed=1){const a=atlas[k];return a?1000*a.n/a.fps/speed:300}
 function frame(k,elapsed,speed=1){const a=atlas[k];if(!a)return 0;const i=Math.max(0,Math.floor(elapsed*a.fps*speed/1000));return a.loop?i%a.n:Math.min(a.n-1,i)}
 function select(f,now,status){
+ if(f.grabbedBy)return 'victimFall';
  if(f.health<=0)return 'KO';
  if(status==='ready')return 'Intro';
  if(status==='between'||status==='done')return f.roundResult==='win'?'Victoire':f.roundResult==='lose'?'Defaite':'idle';
@@ -37,6 +38,7 @@ function select(f,now,status){
  if(f.anthoAttack&&now<f.actionUntil)return f.anthoAttack;
  if(f.y<754)return ({saut_neutre:'jumpV',saut_avant:'jumpF',saut_arriere:'jumpB'})[f.jumpPose]||'jumpV';
  if(f.guard)return f.crouch?'guardLow':'guardHigh';
+ if(f.crouchTransition&&now<f.crouchTransitionUntil)return f.crouchTransition;
  if(f.crouch)return 'crouchIdle';
  if(Math.abs(f.vx)>1)return f.vx*f.dir>0?'walkF':'walkB';
  return 'idle';
@@ -47,6 +49,8 @@ function draw(ctx,f,now,status,speed=1){
  if(!previous||previous.k!==k){previous={k,t:now};poses.set(f,previous)}
  const t=f.anthoAttack===k&&now<f.actionUntil?f.anthoAttackAt:previous.t;
  let i=frame(k,now-t,speed);if(a.reverse)i=a.n-1-i;
+ if(f.grabbedBy)i=f.grabFrame||0;
+ else if(k==='victimFall'&&f.anthoFallAt){const dt=now-f.anthoFallAt;i=dt<170?2:dt<350?3:dt<650?4:dt<760?5:dt<860?6:7;}
  const w=a.w/2,h=a.h/2,sw=im.naturalWidth/a.n,sh=im.naturalHeight;
  const end=['Dizzy','KO','Intro','Victoire','Defaite'].includes(k),center=end||/^(Hit|Block|victimFall)/.test(k)?200:136;
  let y=end?424:364;
@@ -67,5 +71,11 @@ function hurtboxes(f){
  return parts.map(([x,y,w,h])=>({x:f.x+(f.dir===1?x-272:272-x-w)*m,y:f.y+(y-728)*m,w:w*m,h:h*m}));
 }
 function projectile(ctx,fx){const im=images.projectile;if(!im?.complete||!im.naturalWidth)return false;ctx.save();ctx.translate(fx.x,fx.y);ctx.scale(fx.vx>=0?1:-1,1);ctx.drawImage(im,-52,-36,104,72);ctx.restore();return true}
-window.ZikaAnthoAnimation={ready,draw,attackFor,attackBox,hurtboxes,hits,grade,isLow,duration,frame,projectile,specials};
+function grip(attacker,victim,fi){
+ const g=fi<=2?{hand:[226,96],frame:0,grab:[193,100]}:{hand:[244,88],frame:1,grab:[190,133]};
+ const m=scale*1.08;
+ const hx=attacker.x+attacker.dir*(g.hand[0]-136)*m,hy=attacker.y+(g.hand[1]-364+(offsets.strap?.[fi]||0))*m;
+ victim.dir=-attacker.dir;victim.x=hx-victim.dir*(g.grab[0]-200)*m;victim.y=hy-(g.grab[1]-364)*m;victim.grabFrame=g.frame;
+}
+window.ZikaAnthoAnimation={ready,draw,attackFor,attackBox,hurtboxes,hits,grade,isLow,duration,frame,projectile,specials,grip};
 })();
