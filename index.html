@@ -2,7 +2,7 @@
 /* Chaque publication porte son numéro de version. Les réglages restent conservés,
    seuls les anciens fichiers/cache du jeu sont nettoyés. */
 (function(){
-  const BUILD='zf-20261204-antho-v6-snes-hud2';
+  const BUILD='zf-20261204-audio-transitions-v3';
   window.ZikaFighterBuild=BUILD;
   try {
     const key='zikafighter-current-build';
@@ -166,7 +166,14 @@ function updateRoundScore(){
   $("#zf-score2-label").textContent=gameSettings.players===2?'2P ':'START';
   $("#zf-score2").hidden=gameSettings.players!==2;
 }
-function beginRound(){
+function startRoundAudio(){
+  if(status!=='ready'||$('#fight').hidden)return;
+  started=performance.now()+1450;
+  window.ZikaArcadeAudio?.stop();
+  window.ZikaFighterStageMusic?.start?.(config.stage);
+  window.ZikaArcadeAudio?.playCombatVoice?.(roundNumber===3?'final':'round');
+}
+function beginRound(waitForReveal=false){
   status='ready';
   stageCameraPan=0;
   Object.keys(keys).forEach(k=>keys[k]=false);
@@ -174,16 +181,24 @@ function beginRound(){
   p=create(config.player,300,1);
   // Les combats miroir sont autorisés quand deux joueurs prennent le même personnage.
   e=create(config.opponent||'micka',850,-1);
-  clock=99;effects=[];started=performance.now()+1450;last=performance.now();
+  clock=99;effects=[];started=Infinity;last=performance.now();
   fightPromptUntil=0;
   prompt(roundNumber===3?'FINAL ROUND':'ROUND '+roundNumber,'round');
   updateRoundScore();
-  window.ZikaArcadeAudio?.playEffect('round');
-  window.ZikaArcadeAudio?.playVoice('round');
+  if(!waitForReveal)startRoundAudio();
 }
 let battleMusicSession=0;
 async function start(){
   const session=++battleMusicSession;
+  cancelAnimationFrame(anim);status='loading';
+  window.ZikaFighterStageMusic?.stop?.();
+  window.ZikaFighterCharacterSelect?.stopMusic?.();
+  window.ZikaFighterVersus?.stopAudio?.();
+  window.ZikaArcadeAudio?.stopCombatVoice?.();
+  window.ZikaArcadeAudio?.stopStageVoice?.();
+  window.ZikaArcadeAudio?.stopPlaneSample?.();
+  window.ZikaArcadeAudio?.stop();
+  for(const name of ['round.mp3','final.mp3','fight.mp3','you-win-street-fighter.mp3','you-lose.mp3','perfect.mp3'])window.ZikaArcadeAudio?.preloadClip?.('./assets/audio/'+encodeURIComponent(name));
   const usesPascal=config.player==='pascal'||config.opponent==='pascal';
   const idleReady=usesPascal
     ? (window.ZikaPascalAnimation?.waitForReady?.(45000)??Promise.resolve(false))
@@ -210,16 +225,12 @@ async function start(){
   const crouchBtn=document.querySelector('[data-action="guard"]');if(crouchBtn)crouchBtn.textContent=config.player==='antho'?'ACCROUPI':'GARDE';
   $("#zf-fight-hint").textContent=config.player==='antho'?'← → déplacement · ↑ saut · ↓ accroupi · arrière pour bloquer · P H U poings · K M F pieds · C V E spéciaux':'Clavier : ← → déplacements · ↑ saut · ↓ garde · J poing · K pied · L spécial. Commandes tactiles disponibles.';
   if(usesAntho)for(const url of Object.values(window.ZikaAnthoFX||{}))window.ZikaArcadeAudio?.preloadClip?.(url);
-  beginRound();
+  beginRound(true);
   anim=requestAnimationFrame(frame);
-  // Ne démarrer la musique du combat qu'APRÈS le fondu VS, quand
-  // le décor est visible. Une ancienne transition ne peut pas la relancer.
+  // Le ROUND et sa musique commencent ensemble à la révélation du décor.
   const startBattleTrack=()=>{
-    if(session!==battleMusicSession||$('#fight').hidden)return;
-    window.ZikaArcadeAudio?.stop();
-    // Une piste absente ne doit JAMAIS lancer la mélodie synthétique
-    // d'essai : elle créait un son parasite pendant les combats.
-    window.ZikaFighterStageMusic?.start?.(config.stage);
+    if(session!==battleMusicSession||$('#fight').hidden||status!=='ready')return;
+    startRoundAudio();
   };
   if(window.ZikaFighterScreens?.afterReveal)
     window.ZikaFighterScreens.afterReveal(startBattleTrack);
@@ -229,6 +240,8 @@ function playAgain(){start()}
 function menu(){
   battleMusicSession++;
   window.ZikaFighterStageMusic?.stop?.();
+  window.ZikaArcadeAudio?.stopCombatVoice?.();
+  window.ZikaFighterVersus?.stopAudio?.();
   cancelAnimationFrame(anim);status='menu';
   const show=()=>{
     $('#select').hidden=false;$('#fight').hidden=true;$('#home').hidden=true;
@@ -504,6 +517,9 @@ function draw(now){ctx.clearRect(0,0,W,H);const bg=images[config.stage];if(bg&&b
 const duo=[p,e].sort((a,b)=>a.x-b.x);for(const f of duo)drawFigure(f,now);ctx.save();ctx.translate(0,FLOOR_RENDER_OFFSET);for(const fx of effects)drawCombatEffect(fx);ctx.restore();}
 function end(winner){
   if(status!=='fight')return;
+  // Arrêt immédiat au KO (ou TIME OVER), même pour une manche non décisive.
+  window.ZikaFighterStageMusic?.stop?.();
+  window.ZikaArcadeAudio?.stopCombatVoice?.();
   if(p.name==='antho'||e.name==='antho')anthoFx('ko','ko');else window.ZikaArcadeAudio?.playEffect('ko');
   p.roundResult=winner===null?null:winner?'win':'lose';e.roundResult=winner===null?null:winner?'lose':'win';
   if(winner===null){
@@ -524,12 +540,19 @@ function end(winner){
   koTime=performance.now()+1000;
   window.ZikaFighterStageMusic?.stop?.();
   window.ZikaArcadeAudio?.stop();
-  window.ZikaArcadeAudio?.playVoice(winner?'win':'lose');
-  if(winner&&p.health>=100)window.ZikaArcadeAudio?.playVoice('perfect');
+  // Les voix du résultat sont jouées après le KO, sur l'écran de verdict.
   prompt(clock<=0?'TIME OVER':'K.O.','ko');
   $('#verdict').textContent=winner?'YOU WIN':'YOU LOSE';
   const verdictSession=battleMusicSession;
-  const showVerdict=()=>{if(status==='done'&&verdictSession===battleMusicSession){$('#round').style.display='none';$('#end').hidden=false;}};
+  const showVerdict=()=>{if(status!=='done'||verdictSession!==battleMusicSession)return;$('#round').style.display='none';$('#end').hidden=false;
+    const resultAudio=async()=>{
+      if(status!=='done'||verdictSession!==battleMusicSession)return;
+      window.ZikaFighterStageMusic?.victory?.();
+      await window.ZikaArcadeAudio?.playCombatVoice?.(winner?'win':'lose');
+      if(winner&&p.health>=100&&status==='done'&&verdictSession===battleMusicSession)await window.ZikaArcadeAudio?.playCombatVoice?.('perfect');
+    };
+    if(window.ZikaFighterScreens?.afterReveal)window.ZikaFighterScreens.afterReveal(resultAudio);else void resultAudio();
+  };
   // Laisser la chute de K.O. se dérouler jusqu'au sol avant le verdict.
   setTimeout(()=>{
     if(status!=='done'||verdictSession!==battleMusicSession)return;
@@ -537,7 +560,7 @@ function end(winner){
     else showVerdict();
   },800);
 }
-function frame(now){const dt=Math.min(.035,(now-last)/1000||.016);last=now;if(!p||!e)return;if(status==='between'&&now>=koTime){roundNumber++;beginRound();}if(status==='ready'&&now>=started){status='fight';prompt('FIGHT!','fight');fightPromptUntil=now+650;window.ZikaArcadeAudio?.playVoice('fight')}if(status==='fight'){if(fightPromptUntil&&now>=fightPromptUntil){$('#round').style.display='none';fightPromptUntil=0;}
+function frame(now){const dt=Math.min(.035,(now-last)/1000||.016);last=now;if(!p||!e)return;if(status==='between'&&now>=koTime){roundNumber++;beginRound();}if(status==='ready'&&now>=started){status='fight';prompt('FIGHT!','fight');fightPromptUntil=now+650;window.ZikaArcadeAudio?.playCombatVoice?.('fight')}if(status==='fight'){if(fightPromptUntil&&now>=fightPromptUntil){$('#round').style.display='none';fightPromptUntil=0;}
 clock=gameSettings.timeLimit?Math.max(0,99-(now-started)/1000):99;move(p,controls(),dt,now);move(e,gameSettings.players===2?controls2():ai(now),dt,now);// Empêcher les silhouettes de traverser physiquement l'adversaire.
  const minGap=p.name==='antho'||e.name==='antho'?130:164;
  if(!p.grabbedBy&&!e.grabbedBy&&Math.abs(p.x-e.x)<minGap){
@@ -629,13 +652,13 @@ window.ZikaFighterBridge={
   getMatchState:()=>({status,roundNumber,roundWins:[...roundWins],player:p?.name||null,opponent:e?.name||null})
 };
 })();
-</script><script defer src="./assets/fighters/antho/v6/atlas-1.js?v=20261204-v6"></script><script defer src="./assets/fighters/antho/v6/atlas-2.js?v=20261204-v6"></script><script defer src="./assets/fighters/antho/v6/atlas-3.js?v=20261204-v6"></script><script defer src="./assets/fighters/antho/v6/atlas-4.js?v=20261204-v6"></script><script defer src="./assets/fighters/antho/v6/atlas-5.js?v=20261204-v6"></script><script defer src="./assets/fighters/antho/v6/effects.js?v=20261204-v6"></script><script defer src="./antho-animation.js?v=20261204-v6-grip"></script><script defer src="./pascal-animation.js?v=zf-20261110-pascal-bloc1-preview"></script><script defer src="./arcade-audio.js?v=zf-20261109-pascal-v64"></script>
+</script><script defer src="./assets/fighters/antho/v6/atlas-1.js?v=20261204-v6"></script><script defer src="./assets/fighters/antho/v6/atlas-2.js?v=20261204-v6"></script><script defer src="./assets/fighters/antho/v6/atlas-3.js?v=20261204-v6"></script><script defer src="./assets/fighters/antho/v6/atlas-4.js?v=20261204-v6"></script><script defer src="./assets/fighters/antho/v6/atlas-5.js?v=20261204-v6"></script><script defer src="./assets/fighters/antho/v6/effects.js?v=20261204-v6"></script><script defer src="./antho-animation.js?v=20261204-v6-grip"></script><script defer src="./pascal-animation.js?v=zf-20261110-pascal-bloc1-preview"></script><script defer src="./arcade-audio.js?v=20261204-audio-v3"></script>
 <script defer src="./screen-transitions.js?v=zf-20261110-pascal-bloc1-preview"></script>
-<script defer src="./stage-audio.js?v=zf-20261109-pascal-v64"></script><script defer src="./stage-music.js?v=zf-20261108-stage-music-v1"></script>
+<script defer src="./stage-audio.js?v=zf-20261109-pascal-v64"></script><script defer src="./stage-music.js?v=20261204-audio-v3"></script>
 <script defer src="./data/approved-portrait-thumbs.js?v=zf-20261109-pascal-v64"></script>
 <script defer src="./data/approved-portrait-heroes.js?v=zf-20261109-pascal-v64"></script>
 <script defer src="./snes-ui-text.js?v=zf-20261109-pascal-v64"></script>
 <script defer src="./portrait-thumbs-normalize.js?v=zf-20261109-pascal-v64"></script>
 <script defer src="./character-select.js?v=zf-20261109-pascal-v64"></script>
 <script defer src="./versus-screen.js?v=zf-20261109-pascal-v64"></script><script defer src="./stage-select.js?v=zf-20261109-pascal-v64"></script>
-<script defer src="./arcade-intro.js?v=zf-20261109-pascal-v64"></script></body></html>
+<script defer src="./arcade-intro.js?v=20261204-audio-v3"></script></body></html>
